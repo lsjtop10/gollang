@@ -1,6 +1,5 @@
 #include "lex.yy.h"
 
-int main()
-{
+int main(){
   return Lexer().lex();
 }

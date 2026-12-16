@@ -1,4 +1,7 @@
 {
-    "C_Cpp.default.compileCommands": "c:\\Users\\lsjtop10\\Source\\gollang\\builddir/compile_commands.json",
-    "C_Cpp.default.configurationProvider": "mesonbuild.mesonbuild"
+   "clangd.arguments": [
+    "--compile-commands-dir=builddir",
+    "--clang-tidy",
+    "--background-index"
+   ]
 }

@@ -3,8 +3,10 @@ project(
   'cpp',
   version : '0.1',
   meson_version : '>= 1.3.0',
-  default_options : ['warning_level=3', 'cpp_std=c++20'],
+  default_options : ['warning_level=3', 'cpp_std=c++23'],
 )
+
+inc_dir=include_directories('src')
 
 cmake = import('cmake')
 opt_var = cmake.subproject_options()
@@ -18,7 +20,7 @@ opt_var.add_cmake_defines({
 
 reflex_proj = cmake.subproject('reflex', options: opt_var)
 dependencies = [
-  reflex_proj.dependency('ReflexLibStatic')
+ reflex_proj.dependency('ReflexLibStatic').as_system()
 ]
 
 reflex_exe = reflex_proj.target('Reflex')
@@ -32,16 +34,29 @@ lex_src = custom_target(
    '@INPUT@'],
 )
 
+lex_lib = static_library(
+ 'lex_lib',
+ lex_src,
+ include_directories:inc_dir,
+ dependencies:dependencies,
+ override_options: ['warning_level=0'])
+
 sources = [
-  lex_src,
-  'src/main.cpp'
+  'src/main.cpp',
+  lex_src
 ]
 
 exe = executable(
   'gollang',
   sources,
+  include_directories: inc_dir,
   install : true,
   dependencies : dependencies,
+  link_with: [lex_lib]
 )
 
 test('basic', exe)
+
+reflex_proj = cmake.subproject('reflex', options: opt_var)
+
+message('CMake targets:\n - ' + '\n - '.join(reflex_proj.target_list()))

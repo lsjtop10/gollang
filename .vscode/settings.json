@@ -3,5 +3,7 @@
     "--compile-commands-dir=builddir",
     "--clang-tidy",
     "--background-index"
-   ]
+   ],
+    "editor.formatOnSave": true
+
 }

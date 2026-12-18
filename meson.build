@@ -21,7 +21,7 @@ opt_var.add_cmake_defines({
   'WITH_SIMD': true
 })
 
-if CPP.get_id() == 'msvc'
+if CPP.get_define('_MSC_VER') != ''
   reflex_proj = cmake.subproject('reflex', options: opt_var)
     dependencies = [
     reflex_proj.dependency('ReflexLib').as_system()

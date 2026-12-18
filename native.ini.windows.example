@@ -1,0 +1,7 @@
+[binaries]
+c = 'clang'
+cpp = 'clang++'
+ar = 'llvm-ar'
+strip = 'llvm-strip'
+pkg-config = 'pkg-config'
+windres = llvm_dir / 'llvm-rc.exe'

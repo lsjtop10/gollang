@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
 
+# linux, windows, clang-tidy 잡은 서로 `needs`가 없으므로 병렬로 실행된다.
 jobs:
   linux:
     name: Linux (clang + libc++)
@@ -89,3 +90,39 @@ jobs:
         with:
           name: meson-logs-windows
           path: builddir/meson-logs/
+
+  clang-tidy:
+    name: Static analysis (clang-tidy)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang clang-tidy libc++-dev libc++abi-dev cmake ninja-build pkg-config
+          pip install --user "meson>=1.3.0"
+
+      - name: Configure
+        run: meson setup builddir --buildtype=debug
+
+      # 렉서 생성 코드(lex.yy.h)가 있어야 분석할 수 있으므로 먼저 빌드한다.
+      - name: Build (generate sources)
+        run: meson compile -C builddir
+
+      # 우리 코드(src/)의 헤더만 검사하고, 서브프로젝트·시스템 헤더는 제외한다.
+      # 지금은 경고를 보고만 하고 실패시키지 않는다. 엄격하게 하려면
+      # --warnings-as-errors='*' 를 추가한다.
+      - name: Run clang-tidy
+        run: |
+          clang-tidy -p builddir --header-filter='.*/src/.*' src/main.cpp 2>&1 | tee clang-tidy.log
+
+      - name: Upload clang-tidy log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clang-tidy-log
+          path: clang-tidy.log

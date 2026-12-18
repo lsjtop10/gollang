@@ -92,7 +92,7 @@ enum class TokenKind:uint8_t{
 
     STRING_LITERAL,
     
-    EOF_TOK
+    EOF_TOK,
 };
 
 constexpr std::string token_kind_to_string(TokenKind type) {
@@ -131,7 +131,7 @@ struct Token{
 
         return Token{
             .type = type,
-            .text = view
+            .text = view,
         };
     }
     
@@ -145,7 +145,7 @@ constexpr std::string token_to_string(const Token& token){
 
     str += "type:";
     str += token_kind_to_string(token.type);
-    str += "\n";
+    str += '\n';
 
     str += "text:";
     if (!token.text.empty()) {

@@ -1,0 +1,26 @@
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++20
+
+# 들여쓰기 및 줄 길이
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+
+# 포인터 및 참조자 정렬 (int* ptr, const std::string& str 스타일)
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# 중괄호 스타일 (함수, 클래스, 제어문 모두 같은 줄에 열기)
+BreakBeforeBraces: Attach
+
+# 헤더 파일 자동 정렬
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+
+# 접근 제어자(public, private) 들여쓰기
+AccessModifierOffset: -4
+
+# 짧은 함수 한 줄 허용 (Getter/Setter용)
+AllowShortFunctionsOnASingleLine: InlineOnly

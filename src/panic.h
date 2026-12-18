@@ -1,3 +1,6 @@
+#ifndef F1AC35C4_8F50_4628_8A4D_AF0A6E879702
+#define F1AC35C4_8F50_4628_8A4D_AF0A6E879702
+
 #include <cstdlib>
 #include <print>           // C++23 (C++20이라면 <format> + std::fwrite 조합 사용)
 #include <source_location>
@@ -30,3 +33,6 @@
     PANIC_TRAP();
     std::abort();
 }
+
+
+#endif /* F1AC35C4_8F50_4628_8A4D_AF0A6E879702 */

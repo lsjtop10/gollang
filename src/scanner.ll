@@ -145,3 +145,5 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 <<EOF>>     {return TokenKind::EOF_TOK;}
 
 %%
+
+ // NOLINTEND

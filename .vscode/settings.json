@@ -1,9 +1,8 @@
 {
-   "clangd.arguments": [
-    "--compile-commands-dir=builddir",
-    "--clang-tidy",
-    "--background-index"
-   ],
-    "editor.formatOnSave": true
-
+    "clangd.arguments": [
+        "--compile-commands-dir=builddir",
+        "--clang-tidy",
+        "--background-index"
+    ],
+    "mesonbuild.formatting.provider": "meson"
 }

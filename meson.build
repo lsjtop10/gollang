@@ -62,15 +62,6 @@ lex_src = custom_target(
    '@INPUT@'],
 )
 
-lex_lib = static_library(
-  'lex_lib',
-  lex_src,
-  include_directories:inc_dir,
-  dependencies:dependencies,
-  override_options: ['warning_level=0']
-)
-
-
 main_sources = [
   lex_src
 ]
@@ -83,7 +74,6 @@ exe = executable(
   include_directories: inc_dir,
   install : true,
   dependencies : dependencies,
-  link_with: [lex_lib]
 )
 
 test('basic', exe)

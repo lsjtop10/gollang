@@ -6,6 +6,9 @@ project(
   default_options : ['warning_level=3', 'cpp_std=c++23'],
 )
 
+CPP = meson.get_compiler('cpp')
+message('Detacted compiler:' + CPP.get_id())
+
 inc_dir=include_directories('src')
 
 cmake = import('cmake')
@@ -18,11 +21,19 @@ opt_var.add_cmake_defines({
   'WITH_SIMD': true
 })
 
-reflex_proj = cmake.subproject('reflex', options: opt_var)
-dependencies = [
- reflex_proj.dependency('ReflexLibStatic').as_system()
-]
+if CPP.get_id() == 'msvc'
+  reflex_proj = cmake.subproject('reflex', options: opt_var)
+    dependencies = [
+    reflex_proj.dependency('ReflexLib').as_system()
+  ]
+else
+  reflex_proj = cmake.subproject('reflex', options: opt_var)
+  dependencies = [
+  reflex_proj.dependency('ReflexLibStatic').as_system()
+  ]
+endif
 
+# Reflex 설정
 reflex_exe = reflex_proj.target('Reflex')
 lex_src = custom_target(
   'reflex_gen',
@@ -35,20 +46,23 @@ lex_src = custom_target(
 )
 
 lex_lib = static_library(
- 'lex_lib',
- lex_src,
- include_directories:inc_dir,
- dependencies:dependencies,
- override_options: ['warning_level=0'])
+  'lex_lib',
+  lex_src,
+  include_directories:inc_dir,
+  dependencies:dependencies,
+  override_options: ['warning_level=0']
+)
 
-sources = [
-  'src/main.cpp',
+
+main_sources = [
   lex_src
 ]
 
+subdir('src')
+
 exe = executable(
   'gollang',
-  sources,
+  main_sources,
   include_directories: inc_dir,
   install : true,
   dependencies : dependencies,
@@ -59,4 +73,3 @@ test('basic', exe)
 
 reflex_proj = cmake.subproject('reflex', options: opt_var)
 
-message('CMake targets:\n - ' + '\n - '.join(reflex_proj.target_list()))

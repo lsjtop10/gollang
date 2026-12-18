@@ -21,6 +21,22 @@ opt_var.add_cmake_defines({
   'WITH_SIMD': true
 })
 
+if not CPP.has_header('print')
+  # clang은 libc++(LLVM 18+)로 바꿔 볼 수 있다. (gcc는 gcc 14 이상으로 올려야 함)
+  # RE/flex도 같은 표준 라이브러리로 빌드해야 std::string ABI가 맞는다.
+  if CPP.get_id() == 'clang' and CPP.has_header('print', args : ['-stdlib=libc++'])
+    add_project_arguments('-stdlib=libc++', language : 'cpp')
+    add_project_link_arguments('-stdlib=libc++', language : 'cpp')
+    opt_var.add_cmake_defines({'CMAKE_CXX_FLAGS': '-stdlib=libc++'})
+  else
+    error('<print>를 사용할 수 없습니다. gcc 14+ / libstdc++ 14+ 또는 clang + libc++ 18+가 필요합니다.')
+  endif
+endif
+
+# MSVC 타겟이면 윈도우 공식 clang++이더라도 CMake target이 MSVC몯로 만듬
+# MSVC모드일 때는 기본이 Static이고 ReflexLib 타겟밖에는 없음.
+# 아마 리눅스 개열은 공유 라이브러리를 lib에 설치해서 공유하는 방식이 흔하지만.
+# 윈도우에서는 그런 방식이 아니므로 기본이 정적인 듯함. 
 if CPP.get_define('_MSC_VER') != ''
   reflex_proj = cmake.subproject('reflex', options: opt_var)
     dependencies = [
@@ -31,6 +47,7 @@ else
   dependencies = [
   reflex_proj.dependency('ReflexLibStatic').as_system()
   ]
+  
 endif
 
 # Reflex 설정

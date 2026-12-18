@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux:
+    name: Linux (clang + libc++)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ubuntu 24.04 기본 libstdc++(13)에는 <print>가 없으므로 libc++를 설치한다.
+      # meson.build가 <print> 검사에 실패하면 -stdlib=libc++로 자동 전환한다.
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libc++-dev libc++abi-dev cmake ninja-build pkg-config
+          pip install --user "meson>=1.3.0"
+
+      - name: Show toolchain
+        run: |
+          clang++ --version
+          meson --version
+          cmake --version
+      
+      - name: Select native.ine
+        run: |
+          mv native.ini.linux.example native.ini
+
+      # native.ini는 Windows 전용(windres)이므로 Linux에서는 CC/CXX 환경 변수로 clang을 지정한다.
+      - name: Configure
+        run: meson setup builddir --buildtype=debug
+
+      - name: Build
+        run: meson compile -C builddir
+
+      - name: Test
+        run: meson test -C builddir --print-errorlogs
+
+      - name: Upload Meson logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meson-logs-linux
+          path: builddir/meson-logs/
+
+  windows:
+    name: Windows (clang)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # GitHub Windows 러너에는 LLVM, CMake, Ninja가 설치되어 있다.
+      - name: Install Meson
+        run: pip install "meson>=1.3.0"
+
+      - name: Show toolchain
+        run: |
+          clang++ --version
+          meson --version
+          cmake --version
+          ninja --version
+
+      # clang이 MSVC 헤더/라이브러리를 찾도록 --vsenv로 Visual Studio 환경을 활성화한다.
+      - name: Configure
+        run: meson setup builddir --native-file native.ini --vsenv --buildtype=debug
+
+      - name: Build
+        run: meson compile -C builddir
+
+      - name: Test
+        run: meson test -C builddir --print-errorlogs
+
+      - name: Upload Meson logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meson-logs-windows
+          path: builddir/meson-logs/

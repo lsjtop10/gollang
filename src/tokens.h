@@ -1,25 +1,102 @@
 #ifndef D6993430_8726_49BA_9189_1CBDB77B8F73
 #define D6993430_8726_49BA_9189_1CBDB77B8F73
 
-#include <ostream>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
 
+#include "panic.h"
+
 
 using UniChar = uint16_t;
 
-enum class TokenType:int{
+enum class TokenKind:uint8_t{
     UNKNOWN,
+    UNIMPLIMANTED,
+
+    LPAREN, // (
+    RPAREN, // )
+
+    LBRACE, // {
+    RBRACE, // }
+    DOT,
+
     BLOCK_START,
     BLOCK_END,
-    BOOL_TYPE,
+
+    IF_CTL,
+    ELSE_CTL,
+    IF_CONCAT_CTL,
+
+    ITTER_CTL,
+
+    CONTINUE_CTL,
+    BREAK_CTL,
+
+    FUNC_DECL,
+    FUNC_CALL,
+    FUNC_RETURN,
+
+    BLOCK_VAR_IDENTIFIER, // identifier of the variable of a 우호호호 block.
+    IDENTIFIER, // scope name 
+
+    BOOL_TYPE, // 두리안
+    WCHAR_TYPE, // 딸기
+    INT32_TYPE, // 바나나
+    FLOAT32_TYPE, // 수박
+    INT64_TYPE, // 참외
+    FLOAT64_TYPE, // 멜론
+
+    LIST_DECL,
+
+    PLUS_OP, // +
+    MINUS_OP, // -
+    MUL_OP, // *
+    DEV_OP,
+    MOD_OP, // %
+
+    L_SHIFT_OP,
+    R_SHIPT_OP,
+
+    EQUL_OP,  // ==
+    NOT_EQUL_OP, // !=
+
+    GT_OP, // grater >
+    GT_EQ_OP, //grater or equl <=
+    LESS_OP, // <
+    LESS_EQ_OP, //less or equal operator <=
+
+    LO_NOT_OP, // logical not operator
+    LO_OR_OP, // logical or operator
+    LO_AND_OP, // logical and operator
+    LO_XOR_OP, // logical xor operator
+
+    BW_NOT_OP, // bitwise not operator
+    BW_OR_OP, // bitwise or operator
+    BW_AND_OP, // bitwise end operator
+    BW_XOR_OP, // bitwise xor operator
+
+    ACCESS_OP, // access op 
     ASSIGMENT_OP,
+    MOVE_OP,
+    TYPE_CONVERTION_OP,
+
+    TRUE_VAL,
+    FALSE_VAL,
+
+    INT32_VAL,
+    INT64_VAL,
+    FLOAT32_VAL,
+    FLOAT64_VAL,
+
+    STRING_LITERAL,
+    
     EOF_TOK
 };
 
-constexpr std::string TokenTypeToString(TokenType type) {
-    using enum TokenType;
+constexpr std::string token_kind_to_string(TokenKind type) {
+    using enum TokenKind;
     switch (type) {
     case UNKNOWN:
         return "unknown";
@@ -31,30 +108,43 @@ constexpr std::string TokenTypeToString(TokenType type) {
         return "bool type";
     case ASSIGMENT_OP:
         return "assigment op";
+    case TRUE_VAL:
+        return "true literal";
     case EOF_TOK:
         return "EOF";
+    default:
+        return "invalid";
     }
-    return "invalid"; // 모든 경로에서 반환값 보장
+ // 모든 경로에서 반환값 보장
 }
 
 struct Token{
-    enum TokenType type;
-    std::string_view text;
+    public:
+    constexpr static Token create(TokenKind, std::nullptr_t) = delete;
+    constexpr static Token create(
+        TokenKind type,
+        const std::string_view view) noexcept{
 
+        if(nullptr == view.data()){
+            panic("strinv_view must not be nullptr");
+        }
+
+        return Token{
+            .type = type,
+            .text = view
+        };
+    }
+    
+    TokenKind type;
+    std::string_view text;
 };
 
-constexpr Token CreateToken(TokenType type, const std::string_view view) noexcept{
-    return Token{
-        .type = type,
-        .text = view
-    };
-}
 
-constexpr std::string TokenToString(const Token& token){
+constexpr std::string token_to_string(const Token& token){
     std::string str;
 
     str += "type:";
-    str += TokenTypeToString(token.type);
+    str += token_kind_to_string(token.type);
     str += "\n";
 
     str += "text:";

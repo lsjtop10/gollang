@@ -38,7 +38,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "오후우우" { return TokenKind::BLOCK_END;}
 
 {NUMBER}  { return TokenKind::INT32_VAL;}
-{DECIMAL} {return TokenKind::FLOAT32_TYPE;}
+{DECIMAL} {return TokenKind::FLOAT32_VAL;}
 // REAL
 "된장" {return TokenKind::TRUE_VAL;}
 "똥" {return TokenKind::FALSE_VAL;}

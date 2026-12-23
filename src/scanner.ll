@@ -1,6 +1,7 @@
 %top{
 // NOLINTBEGIN
 #include "tokens.h"
+#include <print>
 %}
 
 
@@ -16,8 +17,8 @@ public:
 
 private:
     std::string err_msg_;
-    int err_line_;
-    int err_col_;
+    int err_line_ = 0;
+    int err_col_ = 0;
 
     std::string string_content_;
 }
@@ -26,6 +27,7 @@ private:
 
 %x COMMENT
 %x SC_STRING
+%x SC_CHAR
 
 DIGIT   [0-9]
 NUMBER  {DIGIT}+
@@ -77,7 +79,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "쾅" {return TokenKind::NOT_EQUL_OP;}
 
 "두리안" {return TokenKind::BOOL_TYPE;}
-"딸기"   {return TokenKind::WCHAR_TYPE;}
+"딸기"   {return TokenKind::CHAR16_TYPE;}
 "바나나" {return TokenKind::INT32_TYPE;}
 "수박"   {return TokenKind::FLOAT32_TYPE;}
 "참외"   {return TokenKind::INT64_TYPE;}
@@ -101,7 +103,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "심부름" {return TokenKind::FUNC_CALL;}
 "바쳐" {return TokenKind::FUNC_RETURN;}
 
-"가족" {return TokenKind::UNIMPLIMANTED;}
+"가족" {return TokenKind::UNIMPLEMENTED;}
 
 "음" { return TokenKind::LPAREN;}
 "어" { return TokenKind::RPAREN;}
@@ -109,34 +111,81 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "그" { return TokenKind::RBRACE;}
 
 /* Strings */
-"\""              { string_content_.clear(); start(SC_STRING);}
-
+"뭐!" {
+    string_content_.clear();
+    start(SC_STRING);
+}
 <SC_STRING>{
-"\""  {start(INITIAL); return TokenKind::STRING_LITERAL;}
-\\n   { string_content_ += '\n'; }
-\\t   { string_content_ += '\t'; }
-\\\  { string_content_ += '\"'; }
-\\\\  { string_content_ += '\\'; }
-<<EOF>> {/* error: unterminated string */start(INITIAL);}
+"참나"  {start(INITIAL); return TokenKind::STRING_LITERAL;}
+"헉깡"   { string_content_ += '\0'; }
+"헉쾅"   { string_content_ += '\n'; }
+"헉퐚"  { string_content_ += '\t'; }
+"헉슑"  { string_content_ += '\r'; }
+
+"헉헉" { string_content_ += "헉"; }
+"헉뭐" { string_content_ += "뭐"; }
+
+"헉참나" { string_content_ += "헉참나"; }
+
+"헉뚜아" { string_content_ += "헉뚜아"; }
+"헉알기" { string_content_ += "헉알기"; }
+
+<<EOF>> {
+    /* error: unterminated string */
+    err_line_ = lines();
+    err_col_ = columns();
+    start(INITIAL);
+    return TokenKind::ERR;
+}
 .      { string_content_ += text(); }
+
 }
 
-// "뚜아"
-// "알기"
+"뚜아!알기" {return TokenKind::ERR;}
+
+"뚜아!" {
+    string_content_.clear();
+    start(SC_CHAR);
+}
+<SC_CHAR>{
+"헉깡"   { string_content_ += '\0'; }
+"헉쾅"   { string_content_ += '\n'; }
+"헉퐚"  { string_content_ += '\t'; }
+"헉슑"  { string_content_ += '\r'; }
+
+"헉헉" { string_content_ += "헉"; }
+"헉뭐" { string_content_ += "뭐"; }
+
+"알기" {
+        return TokenKind::CHAR16_VAL;
+    }
+
+.    { string_content_ += text(); }
+
+<<EOF>> {
+    /* error: unterminated string */
+    err_line_ = lines();
+    err_col_ = columns();
+    start(INITIAL);
+    return TokenKind::ERR;
+}
+
+}
 
 "빼애" {start(COMMENT);}
-
 <COMMENT>{
 "빼액"         {;}// Ignore nasted line comment keyworkd
 "애액"        {start(INITIAL);}
 "애"+[^애액]* {;} //'애'가 아닌 모든 일반 문자(줄바꿈 포함) 무시
 <<EOF>> {
     start(INITIAL);
-    return TokenKind(TokenKind::EOF_TOK);
+    err_line_ = lines();
+    err_col_ = columns();
+    return TokenKind::ERR;
 }
 }
 
-"." {}
+"." {return TokenKind::DOT;}
 
 {IDENT} {return TokenKind::IDENTIFIER;}   
 

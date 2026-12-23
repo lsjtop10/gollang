@@ -5,15 +5,17 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <variant>
 
 #include "panic.h"
 
 
-using UniChar = uint16_t;
+using UniChar = char16_t;
 
 enum class TokenKind:uint8_t{
     UNKNOWN,
-    UNIMPLIMANTED,
+    ERR,
+    UNIMPLEMENTED,
 
     LPAREN, // (
     RPAREN, // )
@@ -42,7 +44,7 @@ enum class TokenKind:uint8_t{
     IDENTIFIER, // scope name 
 
     BOOL_TYPE, // 두리안
-    WCHAR_TYPE, // 딸기
+    CHAR16_TYPE, // 딸기
     INT32_TYPE, // 바나나
     FLOAT32_TYPE, // 수박
     INT64_TYPE, // 참외
@@ -89,15 +91,16 @@ enum class TokenKind:uint8_t{
     INT64_VAL,
     FLOAT32_VAL,
     FLOAT64_VAL,
+    CHAR16_VAL,
 
     STRING_LITERAL,
     
     EOF_TOK,
 };
 
-constexpr std::string token_kind_to_string(TokenKind type) {
+constexpr std::string token_kind_to_string(TokenKind kind) {
     using enum TokenKind;
-    switch (type) {
+    switch (kind) {
     case UNKNOWN:
         return "unknown";
     case BLOCK_START:
@@ -112,11 +115,14 @@ constexpr std::string token_kind_to_string(TokenKind type) {
         return "true literal";
     case EOF_TOK:
         return "EOF";
+    case STRING_LITERAL:
+        return "string";
     default:
         return "invalid";
     }
  // 모든 경로에서 반환값 보장
 }
+
 
 struct Token{
     public:

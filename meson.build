@@ -62,11 +62,17 @@ lex_src = custom_target(
    '@INPUT@'],
 )
 
+gtest_dep = dependency('gtest', main: true, fallback: ['gtest', 'gtest_main_dep'], default_options: ['default_library=static'])
+
 main_sources = [
   lex_src
 ]
 
 subdir('src')
+
+test_sources = []
+test_sources += main_sources
+subdir('test')
 
 exe = executable(
   'gollang',
@@ -75,6 +81,16 @@ exe = executable(
   install : true,
   dependencies : dependencies,
 )
+
+
+exe = executable(
+  'gollang_test',
+  test_sources,
+  include_directories: inc_dir,
+  install : true,
+  dependencies : dependencies + gtest_dep,
+)
+
 
 test('basic', exe)
 

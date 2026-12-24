@@ -113,12 +113,12 @@ jobs:
       - name: Build (generate sources)
         run: meson compile -C builddir
 
-      # 우리 코드(src/)의 헤더만 검사하고, 서브프로젝트·시스템 헤더는 제외한다.
+      # 우리 코드(internal/, apps/)의 헤더만 검사하고, 서브프로젝트·시스템 헤더는 제외한다.
       # 지금은 경고를 보고만 하고 실패시키지 않는다. 엄격하게 하려면
       # --warnings-as-errors='*' 를 추가한다.
       - name: Run clang-tidy
         run: |
-          clang-tidy -p builddir --header-filter='.*/src/.*' src/main.cpp 2>&1 | tee clang-tidy.log
+          clang-tidy -p builddir --header-filter='.*/(internal|apps)/.*' apps/main.cpp 2>&1 | tee clang-tidy.log
 
       - name: Upload clang-tidy log
         if: always()
@@ -126,3 +126,20 @@ jobs:
         with:
           name: clang-tidy-log
           path: clang-tidy.log
+
+  # clang-tidy에는 #include 경로를 검사하는 체크가 없어 grep으로 검사한다.
+  # 빌드가 필요 없어 몇 초 안에 끝난다.
+  include-rules:
+    name: Include rules
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # 프로젝트 헤더는 루트 기준 경로("internal/xxx.h")로만 include한다. (README의 include 규칙)
+      # 따옴표 include 안에 "../" 가 들어가면 실패한다.
+      - name: Forbid "../" in #include
+        run: |
+          if git grep -nE '^\s*#\s*include\s*"[^"]*\.\./' -- '*.h' '*.hpp' '*.cpp' '*.ll'; then
+            echo "::error::#include 에 '../' 상대 경로를 쓸 수 없습니다. 루트 기준 경로(예: \"internal/tokens.h\")를 사용하세요."
+            exit 1
+          fi

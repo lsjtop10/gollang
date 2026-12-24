@@ -1,6 +1,6 @@
 %top{
 // NOLINTBEGIN
-#include "tokens.h"
+#include "internal/tokens.h"
 #include <print>
  // NOLINTEND
 }

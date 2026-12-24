@@ -28,12 +28,12 @@ internal_lib = static_library(
   'gollang_internal',
   lex_src,
   include_directories : [root_inc, include_directories('.')],
-  dependencies : reflex_deps,
+  dependencies : core_deps,
 )
 
 internal_dep = declare_dependency(
   link_with : internal_lib,
   include_directories : root_inc,
   sources : lex_src[1],   # lex.yy.h 가 먼저 생성되도록 보장
-  dependencies : reflex_deps,
+  dependencies : core_deps,
 )

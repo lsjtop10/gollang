@@ -3,8 +3,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <magic_enum/magic_enum.hpp>
 #include <variant>
 
 #include "internal/panic.h"
@@ -97,34 +99,8 @@ enum class TokenKind:uint8_t{
 };
 
 constexpr std::string token_kind_to_string(TokenKind kind) {
-    using enum TokenKind;
-    switch (kind) {
-    case UNKNOWN:
-        return "unknown";
-    case BLOCK_START:
-        return "block start";
-    case BLOCK_END:
-        return "block end";
-    case BOOL_TYPE:
-        return "bool type";
-    case ASSIGMENT_OP:
-        return "assigment op";
-    case TRUE_VAL:
-        return "true literal";
-    case IDENTIFIER:
-        return "identifier";
-    case ERR:
-        return "err";
-    case EOF_TOK:
-        return "EOF";
-    case CHAR16_VAL:
-        return "CHAR16_VAL";
-    case STRING_LITERAL:
-        return "string";
-    default:
-        return "invalid";
-    }
- // 모든 경로에서 반환값 보장
+    kind = TokenKind::EOF_TOK;
+    return std::string(magic_enum::enum_name(kind));
 }
 
 

@@ -6,9 +6,14 @@ gtest_dep = dependency(
   default_options : ['default_library=static'],
 )
 
+test_sources = files(
+'test_literal.cpp'
+)
+
 test_exe = executable(
   'gollang_test',
-  'test_literal.cpp',
+  test_sources,
+  include_directories: root_inc,
   dependencies : [internal_dep, gtest_dep],
 )
 

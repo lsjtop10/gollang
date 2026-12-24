@@ -70,8 +70,9 @@ main_sources = [
 
 subdir('src')
 
-test_sources = []
-test_sources += main_sources
+test_sources = [
+  lex_src
+]
 subdir('test')
 
 exe = executable(
@@ -82,8 +83,7 @@ exe = executable(
   dependencies : dependencies,
 )
 
-
-exe = executable(
+test_exe = executable(
   'gollang_test',
   test_sources,
   include_directories: inc_dir,
@@ -92,7 +92,4 @@ exe = executable(
 )
 
 
-test('basic', exe)
-
-reflex_proj = cmake.subproject('reflex', options: opt_var)
-
+test('run_test', test_exe)

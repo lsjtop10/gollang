@@ -10,8 +10,6 @@
 #include "panic.h"
 
 
-using UniChar = char16_t;
-
 enum class TokenKind:uint8_t{
     UNKNOWN,
     ERR,
@@ -113,8 +111,14 @@ constexpr std::string token_kind_to_string(TokenKind kind) {
         return "assigment op";
     case TRUE_VAL:
         return "true literal";
+    case IDENTIFIER:
+        return "identifier";
+    case ERR:
+        return "err";
     case EOF_TOK:
         return "EOF";
+    case CHAR16_VAL:
+        return "CHAR16_VAL";
     case STRING_LITERAL:
         return "string";
     default:

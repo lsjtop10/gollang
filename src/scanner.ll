@@ -10,6 +10,7 @@ public:
     std::string err_msg(){return err_msg_;}
     int err_line(){return err_line_;}
     int err_col(){return err_col_;}
+    char16_t ch16(){return ch_;}
 
     std::string string_content(){
         return string_content_;
@@ -19,8 +20,12 @@ private:
     std::string err_msg_;
     int err_line_ = 0;
     int err_col_ = 0;
-
+    
     std::string string_content_;
+
+    char16_t ch_ = '\0';
+    int char_len_ = 0;
+
 }
 
 %option unicode  token-type="TokenKind" lexer=ReflexLexer 
@@ -115,25 +120,33 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
     string_content_.clear();
     start(SC_STRING);
 }
+
 <SC_STRING>{
+"뭐!"   {start(INITIAL); return TokenKind::ERR;}
 "참나"  {start(INITIAL); return TokenKind::STRING_LITERAL;}
-"헉깡"   { string_content_ += '\0'; }
-"헉쾅"   { string_content_ += '\n'; }
+"헉깡"  { string_content_ += '\0'; }
+"헉쾅"  { string_content_ += '\n'; }
 "헉퐚"  { string_content_ += '\t'; }
 "헉슑"  { string_content_ += '\r'; }
 
-"헉헉" { string_content_ += "헉"; }
-"헉뭐" { string_content_ += "뭐"; }
+"헉헉"  { string_content_ += "헉"; }
+"헉뭐!" { string_content_ += "뭐!"; }
 
-"헉참나" { string_content_ += "헉참나"; }
+"헉참나" { string_content_ += "참나"; }
 
-"헉뚜아" { string_content_ += "헉뚜아"; }
-"헉알기" { string_content_ += "헉알기"; }
+"헉뚜아" { string_content_ += "뚜아"; }
+"헉알기" { string_content_ += "알기"; }
+
+"헉"(?s:.) { start(INITIAL); return TokenKind::ERR; }
+
+"뚜아!"  { start(INITIAL); return TokenKind::ERR; }
+"알기"   { start(INITIAL); return TokenKind::ERR; }
+
 
 <<EOF>> {
     /* error: unterminated string */
     err_line_ = lines();
-    err_col_ = columns();
+    err_col_ = columno();
     start(INITIAL);
     return TokenKind::ERR;
 }
@@ -144,32 +157,47 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "뚜아!알기" {return TokenKind::ERR;}
 
 "뚜아!" {
-    string_content_.clear();
+    ch_ = u'\0';
+    char_len_ = 0;
     start(SC_CHAR);
 }
-<SC_CHAR>{
-"헉깡"   { string_content_ += '\0'; }
-"헉쾅"   { string_content_ += '\n'; }
-"헉퐚"  { string_content_ += '\t'; }
-"헉슑"  { string_content_ += '\r'; }
 
-"헉헉" { string_content_ += "헉"; }
-"헉뭐" { string_content_ += "뭐"; }
+<SC_CHAR>{
+"헉깡"   { ch_ = u'\0'; char_len_++; }
+"헉쾅"   { ch_ = u'\n'; char_len_++; }
+"헉퐚"   { ch_ = u'\t'; char_len_++; }
+"헉슑"   { ch_ = u'\r'; char_len_++; }
+"헉헉"   { ch_ = u'헉'; char_len_++; }
+"헉뭐"   { ch_ = u'뭐'; char_len_++; }
 
 "알기" {
-        return TokenKind::CHAR16_VAL;
+    start(INITIAL);
+    if (char_len_ != 1) {
+        return TokenKind::ERR;
     }
+    return TokenKind::CHAR16_VAL;
+}
 
-.    { string_content_ += text(); }
+(?s:.) {
+    int cp = wchr();
+    if (cp > 0xFFFF) {
+        start(INITIAL);
+        return TokenKind::ERR;
+    }
+    ch_ = static_cast<char16_t>(cp);
+    char_len_++;
+}
 
 <<EOF>> {
-    /* error: unterminated string */
-    err_line_ = lines();
-    err_col_ = columns();
     start(INITIAL);
     return TokenKind::ERR;
 }
+}
 
+
+<INITIAL> {
+"참나" {return TokenKind::ERR;}
+"알기" {return TokenKind::ERR;}
 }
 
 "빼애" {start(COMMENT);}
@@ -180,7 +208,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 <<EOF>> {
     start(INITIAL);
     err_line_ = lines();
-    err_col_ = columns();
+    err_col_ = columno();
     return TokenKind::ERR;
 }
 }

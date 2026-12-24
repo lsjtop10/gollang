@@ -1,6 +1,8 @@
 [binaries]
 c = 'clang'
 cpp = 'clang++'
+c_ld = 'lld-link'
+cpp_ld = 'lld-link'
 ar = 'llvm-ar'
 strip = 'llvm-strip'
 pkg-config = 'pkg-config'

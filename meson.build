@@ -39,7 +39,14 @@ if CPP.get_define('_MSC_VER') != ''
 else
   reflex_lib_name = 'ReflexLibStatic'
 endif
-reflex_deps = [reflex_proj.dependency(reflex_lib_name).as_system()]
+
+core_deps = [reflex_proj.dependency(reflex_lib_name).as_system()]
+
+# magic_enum 서브프로젝트 내부에만 <ostream> 강제 포함 옵션을 적용해 로드
+# meson test 명령어로 테스트하면 magic_enum 테스트까지 수행하는데 이때 ostream을 include하지 않으면 실행에 에러가 발생함.
+# 우리 테스트로만 하고 싶으면 --suite gollang 추가
+core_deps +=  subproject('magic_enum', default_options: ['cpp_args=-include ostream']).get_variable('magic_enum_dep').as_system()
+
 
 root_inc = include_directories('.')
 

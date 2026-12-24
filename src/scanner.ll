@@ -1,14 +1,21 @@
 %top{
 // NOLINTBEGIN
 #include "tokens.h"
+#include <print>
+ // NOLINTEND
+}
+
+%{
+// NOLINTBEGIN
 %}
 
-
 %class{
+// NOLINTBEGIN
 public:
     std::string err_msg(){return err_msg_;}
     int err_line(){return err_line_;}
     int err_col(){return err_col_;}
+    char16_t ch16(){return ch_;}
 
     std::string string_content(){
         return string_content_;
@@ -16,16 +23,21 @@ public:
 
 private:
     std::string err_msg_;
-    int err_line_;
-    int err_col_;
-
+    int err_line_ = 0;
+    int err_col_ = 0;
+    
     std::string string_content_;
+
+    char16_t ch_ = '\0';
+    int char_len_ = 0;
+ // NOLINTEND
 }
 
 %option unicode  token-type="TokenKind" lexer=ReflexLexer 
 
 %x COMMENT
 %x SC_STRING
+%x SC_CHAR
 
 DIGIT   [0-9]
 NUMBER  {DIGIT}+
@@ -77,7 +89,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "쾅" {return TokenKind::NOT_EQUL_OP;}
 
 "두리안" {return TokenKind::BOOL_TYPE;}
-"딸기"   {return TokenKind::WCHAR_TYPE;}
+"딸기"   {return TokenKind::CHAR16_TYPE;}
 "바나나" {return TokenKind::INT32_TYPE;}
 "수박"   {return TokenKind::FLOAT32_TYPE;}
 "참외"   {return TokenKind::INT64_TYPE;}
@@ -101,7 +113,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "심부름" {return TokenKind::FUNC_CALL;}
 "바쳐" {return TokenKind::FUNC_RETURN;}
 
-"가족" {return TokenKind::UNIMPLIMANTED;}
+"가족" {return TokenKind::UNIMPLEMENTED;}
 
 "음" { return TokenKind::LPAREN;}
 "어" { return TokenKind::RPAREN;}
@@ -109,34 +121,104 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "그" { return TokenKind::RBRACE;}
 
 /* Strings */
-"\""              { string_content_.clear(); start(SC_STRING);}
-
-<SC_STRING>{
-"\""  {start(INITIAL); return TokenKind::STRING_LITERAL;}
-\\n   { string_content_ += '\n'; }
-\\t   { string_content_ += '\t'; }
-\\\  { string_content_ += '\"'; }
-\\\\  { string_content_ += '\\'; }
-<<EOF>> {/* error: unterminated string */start(INITIAL);}
-.      { string_content_ += text(); }
+"뭐!" {
+    string_content_.clear();
+    start(SC_STRING);
 }
 
-// "뚜아"
-// "알기"
+<SC_STRING>{
+"뭐!"   {start(INITIAL); return TokenKind::ERR;}
+"참나"  {start(INITIAL); return TokenKind::STRING_LITERAL;}
+"헉깡"  { string_content_ += '\0'; }
+"헉쾅"  { string_content_ += '\n'; }
+"헉퐚"  { string_content_ += '\t'; }
+"헉슑"  { string_content_ += '\r'; }
+
+"헉헉"  { string_content_ += "헉"; }
+"헉뭐!" { string_content_ += "뭐!"; }
+
+"헉참나" { string_content_ += "참나"; }
+
+"헉뚜아" { string_content_ += "뚜아"; }
+"헉알기" { string_content_ += "알기"; }
+
+"헉"(?s:.) { start(INITIAL); return TokenKind::ERR; }
+
+"뚜아!"  { start(INITIAL); return TokenKind::ERR; }
+"알기"   { start(INITIAL); return TokenKind::ERR; }
+
+
+<<EOF>> {
+    /* error: unterminated string */
+    err_line_ = lines();
+    err_col_ = columno();
+    start(INITIAL);
+    return TokenKind::ERR;
+}
+.      { string_content_ += text(); }
+
+}
+
+"뚜아!알기" {return TokenKind::ERR;}
+
+"뚜아!" {
+    ch_ = u'\0';
+    char_len_ = 0;
+    start(SC_CHAR);
+}
+
+<SC_CHAR>{
+"헉깡"   { ch_ = u'\0'; char_len_++; }
+"헉쾅"   { ch_ = u'\n'; char_len_++; }
+"헉퐚"   { ch_ = u'\t'; char_len_++; }
+"헉슑"   { ch_ = u'\r'; char_len_++; }
+"헉헉"   { ch_ = u'헉'; char_len_++; }
+"헉뭐"   { ch_ = u'뭐'; char_len_++; }
+
+"알기" {
+    start(INITIAL);
+    if (char_len_ != 1) {
+        return TokenKind::ERR;
+    }
+    return TokenKind::CHAR16_VAL;
+}
+
+(?s:.) {
+    int cp = wchr();
+    if (cp > 0xFFFF) {
+        start(INITIAL);
+        return TokenKind::ERR;
+    }
+    ch_ = static_cast<char16_t>(cp);
+    char_len_++;
+}
+
+<<EOF>> {
+    start(INITIAL);
+    return TokenKind::ERR;
+}
+}
+
+
+<INITIAL> {
+"참나" {return TokenKind::ERR;}
+"알기" {return TokenKind::ERR;}
+}
 
 "빼애" {start(COMMENT);}
-
 <COMMENT>{
 "빼액"         {;}// Ignore nasted line comment keyworkd
 "애액"        {start(INITIAL);}
 "애"+[^애액]* {;} //'애'가 아닌 모든 일반 문자(줄바꿈 포함) 무시
 <<EOF>> {
     start(INITIAL);
-    return TokenKind(TokenKind::EOF_TOK);
+    err_line_ = lines();
+    err_col_ = columno();
+    return TokenKind::ERR;
 }
 }
 
-"." {}
+"." {return TokenKind::DOT;}
 
 {IDENT} {return TokenKind::IDENTIFIER;}   
 
@@ -145,5 +227,4 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 <<EOF>>     {return TokenKind::EOF_TOK;}
 
 %%
-
  // NOLINTEND

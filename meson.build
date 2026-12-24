@@ -62,11 +62,18 @@ lex_src = custom_target(
    '@INPUT@'],
 )
 
+gtest_dep = dependency('gtest', main: true, fallback: ['gtest', 'gtest_main_dep'], default_options: ['default_library=static'])
+
 main_sources = [
   lex_src
 ]
 
 subdir('src')
+
+test_sources = [
+  lex_src
+]
+subdir('test')
 
 exe = executable(
   'gollang',
@@ -76,7 +83,13 @@ exe = executable(
   dependencies : dependencies,
 )
 
-test('basic', exe)
+test_exe = executable(
+  'gollang_test',
+  test_sources,
+  include_directories: inc_dir,
+  install : true,
+  dependencies : dependencies + gtest_dep,
+)
 
-reflex_proj = cmake.subproject('reflex', options: opt_var)
 
+test('run_test', test_exe)

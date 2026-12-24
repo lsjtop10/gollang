@@ -9,8 +9,6 @@ project(
 CPP = meson.get_compiler('cpp')
 message('Detacted compiler:' + CPP.get_id())
 
-inc_dir=include_directories('src')
-
 cmake = import('cmake')
 opt_var = cmake.subproject_options()
 opt_var.set_override_option('warning_level', '0')
@@ -33,63 +31,18 @@ if not CPP.has_header('print')
   endif
 endif
 
-# MSVC 타겟이면 윈도우 공식 clang++이더라도 CMake target이 MSVC몯로 만듬
-# MSVC모드일 때는 기본이 Static이고 ReflexLib 타겟밖에는 없음.
-# 아마 리눅스 개열은 공유 라이브러리를 lib에 설치해서 공유하는 방식이 흔하지만.
-# 윈도우에서는 그런 방식이 아니므로 기본이 정적인 듯함. 
+# MSVC 타겟이면 윈도우 공식 clang++이더라도 RE/flex CMake 타겟이 MSVC용으로 만들어지며,
+# 이때는 ReflexLib 타겟만 존재한다(기본이 정적). 그 외 환경은 ReflexLibStatic을 쓴다.
+reflex_proj = cmake.subproject('reflex', options : opt_var)
 if CPP.get_define('_MSC_VER') != ''
-  reflex_proj = cmake.subproject('reflex', options: opt_var)
-    dependencies = [
-    reflex_proj.dependency('ReflexLib').as_system()
-  ]
+  reflex_lib_name = 'ReflexLib'
 else
-  reflex_proj = cmake.subproject('reflex', options: opt_var)
-  dependencies = [
-  reflex_proj.dependency('ReflexLibStatic').as_system()
-  ]
-  
+  reflex_lib_name = 'ReflexLibStatic'
 endif
+reflex_deps = [reflex_proj.dependency(reflex_lib_name).as_system()]
 
-# Reflex 설정
-reflex_exe = reflex_proj.target('Reflex')
-lex_src = custom_target(
-  'reflex_gen',
-  input : 'src/scanner.ll',          
-  output : ['lex.yy.cpp','lex.yy.h'],
-  command : [reflex_exe,
-   '--outfile=@OUTPUT0@',
-   '--header-file=@OUTPUT1@',
-   '@INPUT@'],
-)
+root_inc = include_directories('.')
 
-gtest_dep = dependency('gtest', main: true, fallback: ['gtest', 'gtest_main_dep'], default_options: ['default_library=static'])
-
-main_sources = [
-  lex_src
-]
-
-subdir('src')
-
-test_sources = [
-  lex_src
-]
+subdir('internal')
+subdir('apps')
 subdir('test')
-
-exe = executable(
-  'gollang',
-  main_sources,
-  include_directories: inc_dir,
-  install : true,
-  dependencies : dependencies,
-)
-
-test_exe = executable(
-  'gollang_test',
-  test_sources,
-  include_directories: inc_dir,
-  install : true,
-  dependencies : dependencies + gtest_dep,
-)
-
-
-test('run_test', test_exe)

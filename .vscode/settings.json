@@ -4,5 +4,7 @@
         "--clang-tidy",
         "--background-index"
     ],
-    "mesonbuild.formatting.provider": "meson"
+    "mesonbuild.formatting.provider": "meson",
+    "C_Cpp.default.compileCommands": "c:\\Users\\lsjtop10\\Source\\gollang\\builddir/compile_commands.json",
+    "C_Cpp.default.configurationProvider": "mesonbuild.mesonbuild"
 }

@@ -1,2 +1,6 @@
 builddir*
 native.ini
+
+/subprojects/*
+!/subprojects/*.wrap
+!/subprojects/packagefiles/

@@ -2,10 +2,15 @@
 // NOLINTBEGIN
 #include "tokens.h"
 #include <print>
+ // NOLINTEND
+}
+
+%{
+// NOLINTBEGIN
 %}
 
-
 %class{
+// NOLINTBEGIN
 public:
     std::string err_msg(){return err_msg_;}
     int err_line(){return err_line_;}
@@ -25,7 +30,7 @@ private:
 
     char16_t ch_ = '\0';
     int char_len_ = 0;
-
+ // NOLINTEND
 }
 
 %option unicode  token-type="TokenKind" lexer=ReflexLexer 
@@ -222,5 +227,4 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 <<EOF>>     {return TokenKind::EOF_TOK;}
 
 %%
-
  // NOLINTEND

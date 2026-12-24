@@ -1,8 +1,16 @@
 {
+    "C_Cpp.intelliSenseEngine": "disabled",      // clangd와 자동완성/빨간줄 충돌 방지
+    "C_Cpp.formatting": "disabled",              // clang-format 확장과 포맷팅 충돌 방지
+    "C_Cpp.autocomplete": "disabled",
+    "C_Cpp.errorSquiggles": "disabled",
+
     "clangd.arguments": [
         "--compile-commands-dir=builddir",
         "--clang-tidy",
-        "--background-index"
+        "--background-index",
+        "--completion-style=detailed",
+        "--header-insertion=iwyu",                         // 필요한 헤더 자동 include
+        "--pch-storage=memory"
     ],
     "mesonbuild.formatting.provider": "meson",
     "C_Cpp.default.compileCommands": "c:\\Users\\lsjtop10\\Source\\gollang\\builddir/compile_commands.json",

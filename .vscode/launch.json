@@ -1,0 +1,26 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Launch main with vcdbg",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/builddir/gollang.exe",
+            "args": [],
+            "cwd": "${workspaceRoot}",
+            "preLaunchTask": "Meson: Build gollang:executable",
+        },
+          {
+            "name": "Luanch test with vcdbg",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/builddir/gollang_test.exe",
+            "args": [],
+            "cwd": "${workspaceRoot}",
+            "preLaunchTask": "Meson: Build gollang_test:executable",
+        }
+    ]
+}

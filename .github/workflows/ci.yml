@@ -113,12 +113,12 @@ jobs:
       - name: Build (generate sources)
         run: meson compile -C builddir
 
-      # 우리 코드(src/)의 헤더만 검사하고, 서브프로젝트·시스템 헤더는 제외한다.
+      # 우리 코드(internal/, apps/)의 헤더만 검사하고, 서브프로젝트·시스템 헤더는 제외한다.
       # 지금은 경고를 보고만 하고 실패시키지 않는다. 엄격하게 하려면
       # --warnings-as-errors='*' 를 추가한다.
       - name: Run clang-tidy
         run: |
-          clang-tidy -p builddir --header-filter='.*/src/.*' src/main.cpp 2>&1 | tee clang-tidy.log
+          clang-tidy -p builddir --header-filter='.*/(internal|apps)/.*' apps/main.cpp 2>&1 | tee clang-tidy.log
 
       - name: Upload clang-tidy log
         if: always()

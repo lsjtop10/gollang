@@ -9,18 +9,25 @@
 
 ```
 gollang/
-├── src/                          소스 코드
-│   ├── scanner.ll                RE/flex 렉서 정의
-│   ├── tokens.h                  토큰 종류 정의
-│   ├── panic.h
-│   └── main.cpp
-├── docs/                         언어 사양 문서
-├── test/inputs/                  테스트용 고릴라어 입력 (test.gol)
-├── subprojects/                  Meson 서브프로젝트 (RE/flex, googletest)
-├── meson.build                   빌드 정의
-├── native.ini                    Meson native file (Clang 툴체인 지정)
-└── native.ini.windows.example    Windows용 native file 예시
+├── apps/            실행 파일 (gollang 진입점)
+├── internal/        핵심 로직: 렉서 정의, 토큰, 유틸 (정적 라이브러리 gollang_internal)
+├── test/            단위 테스트 (googletest)
+├── docs/            언어 사양 문서
+├── subprojects/     Meson wrap 파일 (RE/flex, googletest)
+├── .github/         CI 워크플로
+├── meson.build      루트 빌드 정의
+└── native.ini*      Meson native file (로컬용 native.ini, 플랫폼별 예시)
 ```
+
+### 빌드 구조
+
+루트 `meson.build`가 컴파일러 검사와 RE/flex 서브프로젝트 설정을 맡고, 아래 순서로 하위 디렉터리를 처리합니다.
+
+1. `internal/`: `scanner.ll`을 RE/flex로 변환하고 `libgollang_internal.a`를 만듭니다. 다른 타깃이 쓰는 `internal_dep` 의존성도 여기서 선언합니다.
+2. `apps/`: `internal_dep`에 링크해 `gollang` 실행 파일을 만듭니다.
+3. `test/`: `internal_dep`과 googletest에 링크해 `gollang_test`를 만들고 `meson test`에 등록합니다.
+
+새 소스는 `internal/`에 두고 `internal/meson.build`의 `static_library` 소스 목록에 추가합니다. 새 테스트 파일은 `test/meson.build`의 `executable` 소스 목록에 추가합니다.
 
 ## 빌드 환경 구축
 
@@ -59,7 +66,7 @@ Windows에서 clang이 MSVC 호환 모드로 동작하면 `meson.build`가 이�
 sudo apt install clang llvm meson ninja-build cmake pkg-config
 ```
 
-저장소에 들어 있는 `native.ini`의 `windres = 'llvm-rc.exe'`는 Windows 전용입니다. Linux/macOS에서는 `windres` 줄을 지우고 사용하세요.
+`native.ini.linux.example`을 `native.ini`로 복사해 사용합니다. (`windres = 'llvm-rc.exe'`는 Windows 전용이라 Linux 예시에는 없습니다.)
 
 ## native.ini 사용법
 
@@ -81,7 +88,7 @@ windres = 'llvm-rc.exe'
 
 **기본 (LLVM이 PATH에 있을 때)**
 
-저장소의 `native.ini`를 그대로 사용합니다. Linux/macOS에서는 `windres` 줄을 삭제합니다.
+`native.ini`는 git에서 제외되므로, 플랫폼에 맞는 예시 파일(`native.ini.linux.example` 또는 `native.ini.windows.example`)을 `native.ini`로 복사해 사용합니다.
 
 **LLVM이 PATH에 없을 때 (Windows)**
 
@@ -120,15 +127,15 @@ meson setup builddir --native-file native.ini
 meson compile -C builddir
 
 # 3. 실행
-./builddir/gollang          # Windows: .\builddir\gollang.exe
+./builddir/apps/gollang     # Windows: .builddirppsgollang.exe
 
 # 4. 테스트
 meson test -C builddir
 ```
 
-현재 `main.cpp`는 파일을 읽지 않고, 코드에 들어 있는 샘플 문자열을 렉싱해 토큰 종류를 출력합니다.
+현재 `apps/main.cpp`는 아직 아무 동작도 하지 않는 골격입니다. 렉서 동작은 `test/`의 단위 테스트로 확인합니다.
 
-빌드 중 `src/scanner.ll`이 RE/flex로 `lex.yy.cpp`, `lex.yy.h`로 변환됩니다. 이 파일들은 빌드 디렉터리에 생성되고 저장소에는 포함되지 않습니다.
+빌드 중 `internal/scanner.ll`이 RE/flex로 `lex.yy.cpp`, `lex.yy.h`로 변환됩니다. 이 파일들은 빌드 디렉터리의 `internal/` 아래에 생성되고 저장소에는 포함되지 않습니다.
 
 ### 설정 값 바꾸기
 

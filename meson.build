@@ -41,7 +41,8 @@ else
 endif
 reflex_deps = [reflex_proj.dependency(reflex_lib_name).as_system()]
 
-# 서브디렉터리 순서가 중요하다: internal(라이브러리) -> apps(실행 파일) / test(테스트)
+root_inc = include_directories('.')
+
 subdir('internal')
 subdir('apps')
 subdir('test')

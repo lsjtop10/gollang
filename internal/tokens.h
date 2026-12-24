@@ -7,7 +7,7 @@
 #include <string_view>
 #include <variant>
 
-#include "panic.h"
+#include "internal/panic.h"
 
 
 enum class TokenKind:uint8_t{

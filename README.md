@@ -29,6 +29,25 @@ gollang/
 
 새 소스는 `internal/`에 두고 `internal/meson.build`의 `static_library` 소스 목록에 추가합니다. 새 테스트 파일은 `test/meson.build`의 `executable` 소스 목록에 추가합니다.
 
+### include 규칙
+
+프로젝트 헤더는 항상 **프로젝트 루트 기준 경로**로 include합니다. `../`를 쓴 상대 경로는 쓰지 않습니다.
+
+```cpp
+#include "internal/tokens.h"      // O
+#include "internal/lex.yy.h"      // O: 빌드 디렉터리에 생성되는 헤더도 같은 방식
+#include "tokens.h"               // X: 짧은 이름
+#include "../internal/tokens.h"   // X: 상대 경로
+```
+
+- 루트 `meson.build`가 `root_inc = include_directories('.')`를 정의합니다. 소스 루트와 빌드 루트를 함께 가리키므로 생성 헤더도 같은 형태로 찾습니다.
+- `internal_dep`은 `root_inc`만 소비자(`apps/`, `test/`)에 내보냅니다. `internal/` 자신의 디렉터리는 `gollang_internal`을 컴파일할 때만 쓰고 내보내지 않습니다.
+- 서드파티(RE/flex, googletest)는 꺾쇠 `<...>`로 include합니다. RE/flex는 `as_system()`으로 선언해 경고 대상에서 제외합니다.
+- 컴파일러 옵션으로는 `../` include를 막을 수 없습니다. clang-tidy에도 이를 검사하는 체크가 없어서, CI의 `include-rules` 잡이 `git grep`으로 검사하고 위반하면 실패합니다. 로컬에서는 다음 명령으로 확인할 수 있습니다.
+  ```bash
+  git grep -nE '^\s*#\s*include\s*"[^"]*\.\./' -- '*.h' '*.hpp' '*.cpp' '*.ll'
+  ```
+
 ## 빌드 환경 구축
 
 ### 요구 사항

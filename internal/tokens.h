@@ -1,16 +1,19 @@
 #ifndef D6993430_8726_49BA_9189_1CBDB77B8F73
 #define D6993430_8726_49BA_9189_1CBDB77B8F73
 
-#include <cstddef>
 #include <cstdint>
-#include <sstream>
+#include <magic_enum/magic_enum.hpp>
 #include <string>
 #include <string_view>
-#include <magic_enum/magic_enum.hpp>
 #include <variant>
+#include <format>
 
-#include "internal/panic.h"
+#include "char16-to-utf8-string.h"
+#include "internal/session/string-pool.h"
+#include "span.h"
 
+template <typename ... ts>
+struct overloaded : ts... {using ts::operator()...;};
 
 enum class TokenKind:uint8_t{
     UNKNOWN,
@@ -41,7 +44,7 @@ enum class TokenKind:uint8_t{
     FUNC_RETURN,
 
     BLOCK_VAR_IDENTIFIER, // identifier of the variable of a 우호호호 block.
-    IDENTIFIER, // scope name 
+    IDENTIFIER, // scope name
 
     BOOL_TYPE, // 두리안
     CHAR16_TYPE, // 딸기
@@ -55,17 +58,17 @@ enum class TokenKind:uint8_t{
     PLUS_OP, // +
     MINUS_OP, // -
     MUL_OP, // *
-    DEV_OP,
+    DIV_OP,
     MOD_OP, // %
 
     L_SHIFT_OP,
-    R_SHIPT_OP,
+    R_SHIFT_OP,
 
-    EQUL_OP,  // ==
-    NOT_EQUL_OP, // !=
+    EQUAL_OP,  // ==
+    NOT_EQUAL_OP, // !=
 
     GT_OP, // grater >
-    GT_EQ_OP, //grater or equl <=
+    GT_EQ_OP, //grater or equal >=
     LESS_OP, // <
     LESS_EQ_OP, //less or equal operator <=
 
@@ -79,10 +82,10 @@ enum class TokenKind:uint8_t{
     BW_AND_OP, // bitwise end operator
     BW_XOR_OP, // bitwise xor operator
 
-    ACCESS_OP, // access op 
+    ACCESS_OP, // access op
     ASSIGMENT_OP,
     MOVE_OP,
-    TYPE_CONVERTION_OP,
+    TYPE_CONVERSION_OP,
 
     TRUE_VAL,
     FALSE_VAL,
@@ -94,35 +97,23 @@ enum class TokenKind:uint8_t{
     CHAR16_VAL,
 
     STRING_LITERAL,
-    
+
     EOF_TOK,
 };
 
 constexpr std::string token_kind_to_string(TokenKind kind) {
-    kind = TokenKind::EOF_TOK;
     return std::string(magic_enum::enum_name(kind));
 }
 
+using TokenVal = std::variant<std::monostate, bool, char16_t, int32_t, float, int64_t, double, session::StringLitID>;
 
 struct Token{
-    public:
-    constexpr static Token create(TokenKind, std::nullptr_t) = delete;
-    constexpr static Token create(
-        TokenKind type,
-        const std::string_view view) noexcept{
 
-        if(nullptr == view.data()){
-            panic("strinv_view must not be nullptr");
-        }
+    TokenKind type = TokenKind::UNKNOWN;
+    Span span{};
 
-        return Token{
-            .type = type,
-            .text = view,
-        };
-    }
-    
-    TokenKind type;
-    std::string_view text;
+    TokenVal val;
+
 };
 
 
@@ -133,10 +124,33 @@ constexpr std::string token_to_string(const Token& token){
     str += token_kind_to_string(token.type);
     str += '\n';
 
-    str += "text:";
-    if (!token.text.empty()) {
-        str += token.text;
-    }
+    str += std::visit(overloaded{
+        [](std::monostate) {
+            return std::string{};
+        },
+        [](const bool& input) {
+            return std::format("{}", input);
+        },
+        [](const char16_t& input) {
+            return util::char16_to_utf8_literal(input);
+        },
+        [](const int32_t& input) {
+            return std::format("{}", input);
+        },
+        [](const float& input) {
+            return std::format("{}", input);
+        },
+        [](const int64_t& input) {
+            return std::format("{}", input);
+        },
+        [](const double& input) {
+            return std::format("{}", input);
+        },
+        [](const session::StringLitID& input) {
+            return std::format("{}", input.val);
+        },
+    }, token.val
+    );
 
     return str;
 }

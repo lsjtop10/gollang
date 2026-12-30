@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "internal/lex.yy.h"
+#include "internal/lexer/lex.yy.h"
 #include "internal/tokens.h"
 
 // gtest가 TokenKind를 출력할 때 자동으로 호출하는 함수

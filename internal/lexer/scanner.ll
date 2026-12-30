@@ -1,6 +1,7 @@
 %top{
 // NOLINTBEGIN
 #include "internal/tokens.h"
+#include "internal/lexer/errors.h"
 #include <print>
  // NOLINTEND
 }
@@ -10,21 +11,39 @@
 %}
 
 %class{
-// NOLINTBEGIN
+//NOLINTBEGIN
 public:
-    std::string err_msg(){return err_msg_;}
-    int err_line(){return err_line_;}
-    int err_col(){return err_col_;}
+    // TokenKind::ERR 를 반환한 직후에만 유효하다.
+    const lexer::Error& error() const {return error_;}
     char16_t ch16(){return ch_;}
 
     std::string string_content(){
         return string_content_;
     }
 
+    // 위험한 함수.
+    std::string take_string_content(){
+        auto out = std::move(string_content_);
+        string_content_.clear();
+        return out;
+    }
+
 private:
-    std::string err_msg_;
-    int err_line_ = 0;
-    int err_col_ = 0;
+    lexer::Error error_;
+    std::uint32_t tok_begin_ = 0;   // 현재 문자열/문자/주석 리터럴이 시작된 오프셋
+
+    // 방금 매치된 토큰 자체가 에러 위치일 때
+    void fail_here(lexer::ErrorCode code, std::string arg = {}) {
+        error_ = {
+            code,
+            { static_cast<std::uint32_t>(matcher().first()), static_cast<std::uint32_t>(matcher().last())},
+            std::move(arg)
+        };
+    }
+    // 리터럴/주석의 시작부터 현재 매치 끝까지가 에러 위치일 때
+    void fail_from_start(lexer::ErrorCode code, std::string arg = {}) {
+        error_ = {code, {tok_begin_, static_cast<std::uint32_t>(matcher().last())}, std::move(arg)};
+    }
     
     std::string string_content_;
 
@@ -64,7 +83,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "툭" {return TokenKind::PLUS_OP;}
 "냠냠" {return TokenKind::MINUS_OP;}
 "꽈악" {return TokenKind::MUL_OP;}
-"쫘악" {return TokenKind::DEV_OP;}
+"쫘악" {return TokenKind::DIV_OP;}
 "쪼가리" {return TokenKind::MOD_OP;}
 
 "지랄" {return TokenKind::LO_NOT_OP;}
@@ -78,15 +97,15 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "털싸웠냐" {return TokenKind::BW_XOR_OP;}
 
 "우영차" {return TokenKind::L_SHIFT_OP;}
-"오영차" {return TokenKind::R_SHIPT_OP;}
+"오영차" {return TokenKind::R_SHIFT_OP;}
 
 "이김" {return TokenKind::GT_OP;}
 "털림" {return TokenKind::LESS_OP;}
 "덤빔" {return TokenKind::GT_EQ_OP;}
 "쫄았음" {return TokenKind::LESS_EQ_OP;}
 
-"딱" {return TokenKind::EQUL_OP;}
-"쾅" {return TokenKind::NOT_EQUL_OP;}
+"딱" {return TokenKind::EQUAL_OP;}
+"쾅" {return TokenKind::NOT_EQUAL_OP;}
 
 "두리안" {return TokenKind::BOOL_TYPE;}
 "딸기"   {return TokenKind::CHAR16_TYPE;}
@@ -95,7 +114,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "참외"   {return TokenKind::INT64_TYPE;}
 "멜론"   {return TokenKind::FLOAT64_TYPE;}
 
-"바꾸자" {return TokenKind::TYPE_CONVERTION_OP;}
+"바꾸자" {return TokenKind::TYPE_CONVERSION_OP;}
 
 "의" {return TokenKind::ACCESS_OP;}
 
@@ -122,12 +141,16 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 
 /* Strings */
 "뭐!" {
+    tok_begin_ = static_cast<std::uint32_t>(matcher().first());
     string_content_.clear();
     start(SC_STRING);
 }
 
 <SC_STRING>{
-"뭐!"   {start(INITIAL); return TokenKind::ERR;}
+"뭐!"   {
+    fail_here(lexer::ErrorCode::RESERVED_WORD_IN_STRING, str());
+    start(INITIAL); return TokenKind::ERR;
+}
 "참나"  {start(INITIAL); return TokenKind::STRING_LITERAL;}
 "헉깡"  { string_content_ += '\0'; }
 "헉쾅"  { string_content_ += '\n'; }
@@ -142,16 +165,24 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "헉뚜아" { string_content_ += "뚜아"; }
 "헉알기" { string_content_ += "알기"; }
 
-"헉"(?s:.) { start(INITIAL); return TokenKind::ERR; }
+"헉"(?s:.) {
+    fail_here(lexer::ErrorCode::INVALID_STRING_ESCAPE, str());
+    start(INITIAL); return TokenKind::ERR;
+}
 
-"뚜아!"  { start(INITIAL); return TokenKind::ERR; }
-"알기"   { start(INITIAL); return TokenKind::ERR; }
+"뚜아!"  {
+    fail_here(lexer::ErrorCode::RESERVED_WORD_IN_STRING, str());
+    start(INITIAL); return TokenKind::ERR;
+}
+"알기"   {
+    fail_here(lexer::ErrorCode::RESERVED_WORD_IN_STRING, str());
+    start(INITIAL); return TokenKind::ERR;
+}
 
 
 <<EOF>> {
     /* error: unterminated string */
-    err_line_ = lines();
-    err_col_ = columno();
+    fail_from_start(lexer::ErrorCode::UNTERMINATED_STRING);
     start(INITIAL);
     return TokenKind::ERR;
 }
@@ -159,9 +190,13 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 
 }
 
-"뚜아!알기" {return TokenKind::ERR;}
+"뚜아!알기" {
+    fail_here(lexer::ErrorCode::EMPTY_CHAR_LITERAL);
+    return TokenKind::ERR;
+}
 
 "뚜아!" {
+    tok_begin_ = static_cast<std::uint32_t>(matcher().first());
     ch_ = u'\0';
     char_len_ = 0;
     start(SC_CHAR);
@@ -178,6 +213,8 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 "알기" {
     start(INITIAL);
     if (char_len_ != 1) {
+        fail_from_start(char_len_ == 0 ? lexer::ErrorCode::EMPTY_CHAR_LITERAL
+                                       : lexer::ErrorCode::CHAR_LITERAL_TOO_LONG);
         return TokenKind::ERR;
     }
     return TokenKind::CHAR16_VAL;
@@ -186,6 +223,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 (?s:.) {
     int cp = wchr();
     if (cp > 0xFFFF) {
+        fail_here(lexer::ErrorCode::CHAR_LITERAL_OUT_OF_RANGE, str());
         start(INITIAL);
         return TokenKind::ERR;
     }
@@ -194,6 +232,7 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 }
 
 <<EOF>> {
+    fail_from_start(lexer::ErrorCode::UNTERMINATED_CHAR_LITERAL);
     start(INITIAL);
     return TokenKind::ERR;
 }
@@ -201,19 +240,26 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 
 
 <INITIAL> {
-"참나" {return TokenKind::ERR;}
-"알기" {return TokenKind::ERR;}
+"참나" {
+    fail_here(lexer::ErrorCode::STRAY_STRING_END);
+    return TokenKind::ERR;
+}
+"알기" {
+    fail_here(lexer::ErrorCode::STRAY_CHAR_END);
+    return TokenKind::ERR;
+}
 }
 
-"빼애" {start(COMMENT);}
+"빼액"[^\n]*    { /* '빼액'부터 줄바꿈 직전까지 모두 소비하고 무시 */ }
+
+"빼애" {tok_begin_ = static_cast<std::uint32_t>(matcher().first()); start(COMMENT);}
 <COMMENT>{
 "빼액"         {;}// Ignore nasted line comment keyworkd
 "애액"        {start(INITIAL);}
 "애"+[^애액]* {;} //'애'가 아닌 모든 일반 문자(줄바꿈 포함) 무시
 <<EOF>> {
+    fail_from_start(lexer::ErrorCode::UNTERMINATED_COMMENT);
     start(INITIAL);
-    err_line_ = lines();
-    err_col_ = columno();
     return TokenKind::ERR;
 }
 }
@@ -223,7 +269,8 @@ IDENT   [\p{L}_][\p{L}\p{N}_]*
 {IDENT} {return TokenKind::IDENTIFIER;}   
 
 [ \t\r\n]+                          { /* 공백 무시 */ ;}
-.           {return TokenKind::UNKNOWN;}
+.           { fail_here(lexer::ErrorCode::UNKNOWN_TOK, str());
+                return TokenKind::ERR;}
 <<EOF>>     {return TokenKind::EOF_TOK;}
 
 %%

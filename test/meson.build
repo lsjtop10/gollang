@@ -7,7 +7,8 @@ gtest_dep = dependency(
 )
 
 test_sources = files(
-'test_literal.cpp'
+  'test_reflex-lexer-literals.cpp',
+  'test_lexer-wrapper.cpp'
 )
 
 test_exe = executable(
@@ -17,4 +18,14 @@ test_exe = executable(
   dependencies : [internal_dep, gtest_dep],
 )
 
-test('run_test', test_exe)
+# asan DLL을 실행 파일 옆에 복사한다 (IDE 등 meson을 거치지 않고 직접 실행해도 동작하도록)
+if asan_dll != ''
+  fs.copyfile(asan_dll)
+endif
+
+test_env = environment()
+if asan_runtime_dir != ''
+  test_env.prepend('PATH', asan_runtime_dir)
+endif
+
+test('run_test', test_exe, env : test_env)

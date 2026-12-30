@@ -11,16 +11,16 @@
             "program": "${workspaceRoot}/builddir/gollang.exe",
             "args": [],
             "cwd": "${workspaceRoot}",
-            "preLaunchTask": "Meson: Build gollang:executable",
+            "preLaunchTask": "Meson: Build apps/gollang:executable",
         },
           {
             "name": "Luanch test with vcdbg",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceRoot}/builddir/gollang_test.exe",
+            "program": "${workspaceRoot}/builddir/test/gollang_test.exe",
             "args": [],
             "cwd": "${workspaceRoot}",
-            "preLaunchTask": "Meson: Build gollang_test:executable",
+            "preLaunchTask": "Meson: Build test/gollang_test:executable",
         }
     ]
 }

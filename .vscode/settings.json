@@ -12,6 +12,7 @@
         "--header-insertion=iwyu",                         // 필요한 헤더 자동 include
         "--pch-storage=memory"
     ],
+    
     "mesonbuild.formatting.provider": "meson",
     "C_Cpp.default.compileCommands": "c:\\Users\\lsjtop10\\Source\\gollang\\builddir/compile_commands.json",
     "C_Cpp.default.configurationProvider": "mesonbuild.mesonbuild"

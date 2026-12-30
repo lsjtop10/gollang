@@ -7,6 +7,8 @@
 #include <stacktrace>
 #include <string_view>
 
+namespace util {
+
 #if defined(_MSC_VER)
     #define PANIC_TRAP() __debugbreak()
 #elif defined(__clang__) || defined(__GNUC__)
@@ -36,6 +38,6 @@
     PANIC_TRAP();
     std::abort();
 }
-
+}
 
 #endif /* F1AC35C4_8F50_4628_8A4D_AF0A6E879702 */

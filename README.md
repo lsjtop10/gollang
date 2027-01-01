@@ -184,16 +184,30 @@ meson test -C builddir-asan
 - 계측되는 대상은 이 프로젝트의 타깃(`gollang`, `lex_lib`, 생성된 `lex.yy.cpp` 포함)입니다. CMake 서브프로젝트인 RE/flex는 계측되지 않습니다.
 - 스택 트레이스가 읽기 좋도록 `--buildtype=debug`와 함께 사용하세요.
 
-**Windows**
-
-Windows에서는 ASan 런타임 DLL(`clang_rt.asan_dynamic-x86_64.dll`)이 실행 시점에 PATH에서 찾혀야 합니다. LLVM에 포함되어 있으며, 경로는 다음 명령으로 확인합니다.
+**Windows (clang + lld-link)**
 
 ```powershell
-clang --print-resource-dir
-# 출력된 경로 아래 lib\windows 폴더를 PATH에 추가
+meson setup builddir-asan --native-file native.ini `
+  -Db_sanitize=address -Db_vscrt=md --buildtype=debugoptimized
+meson compile -C builddir-asan
+meson test -C builddir-asan
 ```
 
-Debug CRT(`/MDd`)와 충돌하면 `-Db_vscrt=md`를 추가해 보세요.
+Windows에서는 `meson.build` 상단의 asan 블록이 아래 작업을 자동으로 처리합니다. `cpp_link_args`나 PATH를 직접 설정할 필요가 없습니다.
+
+- **링크:** Meson이 `lld-link`에는 `b_sanitize`를 링크 단계에 넘기지 않아 ASan 런타임이 자동으로 붙지 않습니다. 그래서 `clang -print-file-name=`으로 얻은
+  `clang_rt.asan_dynamic-x86_64.lib`와 `clang_rt.asan_dynamic_runtime_thunk-x86_64.lib`의 절대 경로를 링크 인자로 추가합니다. Visual
+  Studio에 번들된 ASan 라이브러리와 섞이는 것을 막기 위해 경로를 직접 지정합니다. 이 인자는 CMake 서브프로젝트(RE/flex)에는 적용되지 않으므로 코드 생성기 `Reflex.exe`는 ASan
+  없이 링크됩니다.
+- **DLL 복사:** 실행에 필요한 `clang_rt.asan_dynamic-x86_64.dll`을 `apps/`와 `test/`의 실행 파일 옆에 복사합니다. IDE에서 `meson`을 거치지 않고 exe를
+  직접 실행해도 동작합니다. 동적 라이브러리에 링크하는 실행 파일을 새로 추가할 때도 같은 방식으로 복사 절차를 넣습니다.
+- **STL 설정:** MSVC STL은 ASan 빌드에서 `std::string`, `std::vector`, `std::optional`에 annotation을 켜는데, ASan 없이 빌드된 RE/flex와
+  `annotate_*` 값이 달라 링크가 실패합니다. 그래서 `_DISABLE_STL_ANNOTATION`으로 끕니다. 대신 `_MSVC_STL_HARDENING=1`로 `operator[]` 등의 범위 검사를
+  켜서, 범위를 벗어난 접근이 있으면 즉시 종료되도록 합니다(ASan 리포트가 아니라 fast-fail입니다).
+- 같은 디렉터리에서 `meson setup --wipe`를 다시 실행하면 이전 `cpp_link_args`가 남을 수 있습니다. 이전에 `cpp_link_args`를 직접 넘긴 적이 있다면
+  `-Dcpp_link_args=`로 비우세요.
+- Debug CRT(`/MDd`)와 충돌하므로 `-Db_vscrt=md`가 필요합니다.
+- gtest는 SEH 예외를 가로채서 ASan 리포트가 보이지 않을 수 있습니다. 이때는 `gollang_test.exe --gtest_catch_exceptions=0`으로 실행하세요.
 
 ## `std::print` 사용 시 주의사항
 
@@ -219,5 +233,8 @@ Debug CRT(`/MDd`)와 충돌하면 `-Db_vscrt=md`를 추가해 보세요.
 - **`<print>` 헤더를 찾을 수 없음**: Clang/표준 라이브러리 버전이 C++23 `<print>`를 지원하지 않는 경우입니다. 최신 LLVM과 libc++ 또는 libstdc++ 14 이상을 사용하세요.
 - **RE/flex 서브프로젝트 오류**: CMake가 설치되어 있는지, 네트워크로 GitHub에 접근할 수 있는지 확인하세요.
 - **Windows에서 `llvm-rc.exe`를 찾을 수 없음**: LLVM의 `bin` 폴더가 PATH에 없는 경우입니다. 위의 `[constants]` 방식으로 경로를 지정하세요.
-- **ASan 빌드 실행 시 DLL을 찾을 수 없음 (Windows)**: `clang_rt.asan_dynamic-x86_64.dll`이 있는 폴더가 PATH에 없는 경우입니다. [AddressSanitizer](#addresssanitizer-asan) 항목을 참고하세요.
+- **ASan 빌드 실행 시 DLL을 찾을 수 없음 (Windows, `0xC0000135`)**: `clang_rt.asan_dynamic-x86_64.dll`이 실행 파일 옆에 복사되지 않은 경우입니다. 빌드
+  디렉터리에서 `meson setup --reconfigure` 후 다시 빌드하세요. 자세한 내용은 [AddressSanitizer](#addresssanitizer-asan) 항목을 참고하세요.
+- **ASan 링크 오류 (`__asan_init` 미정의, `annotate_string` 불일치 등)**: 이전 `setup`의 `cpp_link_args`가 남아 있거나 Visual Studio의 ASan
+  라이브러리가 먼저 잡힌 경우입니다. `meson setup --wipe ... -Dcpp_link_args=`로 다시 설정하세요.
 - **AVX-512 관련 크래시**: `meson.build`에서 RE/flex의 AVX-512를 끄고 AVX2만 사용하도록 설정해 두었습니다.

@@ -1,6 +1,7 @@
 #ifndef ED525828_F8E1_4022_B376_F72A92571502
 #define ED525828_F8E1_4022_B376_F72A92571502
 
+#include "AstContext.h"
 #include "error.h"
 #include "source-map.h"
 #include "string-pool.h"
@@ -12,6 +13,7 @@ namespace session {
         DiagnoseContext diagnose;
         StringPool str_pool;
         SourceMap source;
+        AstContext ast_ctx;
     };
 }
 

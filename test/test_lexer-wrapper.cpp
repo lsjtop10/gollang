@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include "internal/lexer/lexer.h"
+#include "internal/session/AstContext.h"
 #include "internal/tokens.h"
 
 TEST(lexerWrapper, shouldReturnsEOFTokensWhenReachingEOF) {
@@ -12,11 +13,13 @@ TEST(lexerWrapper, shouldReturnsEOFTokensWhenReachingEOF) {
     auto source_map = session::SourceMap::create(
         "memory temp",
         "우호오오 오후우우");
+    auto ast_ctx = session::AstContext::create();
 
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
 
     //session scope
@@ -48,12 +51,14 @@ TEST(lexerWrapper, shouldParseInt32Val) {
         "memory temp",
         "우호오오 100 오후우우");
 
+    auto ast_ctx = session::AstContext::create();
+
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
-
     //session scope
     auto lex = laxer::Lexer::create(std::reference_wrapper<session::Session>(session));
 
@@ -75,12 +80,14 @@ TEST(lexerWrapper, shouldParsefloat32Val) {
         "memory temp",
         "우호오오 1.24 오후우우");
 
+    auto ast_ctx = session::AstContext::create();
+
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
-
     auto lex = laxer::Lexer::create(std::reference_wrapper<session::Session>(session));
 
     //session scope
@@ -103,10 +110,13 @@ TEST(lexerWrapper, shouldParseChar16Val) {
         "memory temp",
         "우호오오 뚜아!야알기 오후우우");
 
+    auto ast_ctx = session::AstContext::create();
+
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
 
     auto lex = laxer::Lexer::create(std::reference_wrapper<session::Session>(session));
@@ -129,10 +139,13 @@ TEST(lexerWrapper, shouldParseStrLit) {
         "memory temp",
         "우호오오 뭐!나는 고릴라다참나 오후우우");
 
+    auto ast_ctx = session::AstContext::create();
+
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
 
     auto lex = laxer::Lexer::create(std::reference_wrapper<session::Session>(session));
@@ -142,7 +155,7 @@ TEST(lexerWrapper, shouldParseStrLit) {
     EXPECT_EQ(lex.peek(1).type, TokenKind::STRING_LITERAL);
 
     auto tok_val = lex.peek(2).val;
-    if (auto* id = std::get_if<session::StringLitID>(&tok_val)){
+    if (auto* id = std::get_if<session::StringID>(&tok_val)){
 
         EXPECT_EQ(session.str_pool.lookup(*id), "나는 고릴라다");
     }
@@ -158,10 +171,13 @@ TEST(lexerWrapper, shouldReportErrors) {
         "memory temp",
         "우호오오 뭐!나는 고릴라다참나 오후우우 빼애");
 
+    auto ast_ctx = session::AstContext::create();
+
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
 
     auto lex = laxer::Lexer::create(std::reference_wrapper<session::Session>(session));
@@ -171,7 +187,7 @@ TEST(lexerWrapper, shouldReportErrors) {
     EXPECT_EQ(lex.peek(1).type, TokenKind::STRING_LITERAL);
 
     auto tok_val = lex.peek(2).val;
-    if (auto* id = std::get_if<session::StringLitID>(&tok_val)){
+    if (auto* id = std::get_if<session::StringID>(&tok_val)){
 
         EXPECT_EQ(session.str_pool.lookup(*id), "나는 고릴라다");
     }
@@ -188,10 +204,13 @@ TEST(lexerWrapper, shouldEgnoreComments) {
         "memory temp",
         "우호오오 뭐!나는 고릴라다참나 오후우우 빼액 내동생도 고릴라");
 
+    auto ast_ctx = session::AstContext::create();
+
     auto session = session::Session{
         .diagnose = session::DiagnoseContext{},
         .str_pool = session::StringPool{},
         .source = source_map,
+        .ast_ctx = ast_ctx,
     };
 
     auto lex = laxer::Lexer::create(std::reference_wrapper<session::Session>(session));
@@ -201,7 +220,7 @@ TEST(lexerWrapper, shouldEgnoreComments) {
     EXPECT_EQ(lex.peek(1).type, TokenKind::STRING_LITERAL);
 
     auto tok_val = lex.peek(2).val;
-    if (auto* id = std::get_if<session::StringLitID>(&tok_val)){
+    if (auto* id = std::get_if<session::StringID>(&tok_val)){
 
         EXPECT_EQ(session.str_pool.lookup(*id), "나는 고릴라다");
     }

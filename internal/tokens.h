@@ -4,16 +4,13 @@
 #include <cstdint>
 #include <magic_enum/magic_enum.hpp>
 #include <string>
-#include <string_view>
 #include <variant>
 #include <format>
 
 #include "char16-to-utf8-string.h"
 #include "internal/session/string-pool.h"
 #include "span.h"
-
-template <typename ... ts>
-struct overloaded : ts... {using ts::operator()...;};
+#include "overloaded.h"
 
 enum class TokenKind:uint8_t{
     UNKNOWN,
@@ -105,7 +102,7 @@ constexpr std::string token_kind_to_string(TokenKind kind) {
     return std::string(magic_enum::enum_name(kind));
 }
 
-using TokenVal = std::variant<std::monostate, bool, char16_t, int32_t, float, int64_t, double, session::StringLitID>;
+using TokenVal = std::variant<std::monostate, bool, char16_t, int32_t, float, int64_t, double, session::StringID>;
 
 struct Token{
 
@@ -146,7 +143,7 @@ constexpr std::string token_to_string(const Token& token){
         [](const double& input) {
             return std::format("{}", input);
         },
-        [](const session::StringLitID& input) {
+        [](const session::StringID& input) {
             return std::format("{}", input.val);
         },
     }, token.val

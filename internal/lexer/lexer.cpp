@@ -44,7 +44,7 @@ void Lexer::fetch(const size_t num) {
         };
 
         TokenVal val{};
-        session::StringLitID str_id{};
+        session::StringID str_id{};
         switch (kind) {
             case TokenKind::INT32_VAL:
                 val = std::stoi(reflex_lexer_.text());

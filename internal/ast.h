@@ -7,7 +7,6 @@
 
 #include "session/string-pool.h"
 #include "span.h"
-#include "subprojects/magic_enum-0.10.0/test/3rdparty/doctest/doctest.h"
 
 using NodeId = struct {
     int32_t val;

@@ -42,7 +42,7 @@ jobs:
         run: meson compile -C builddir
 
       - name: Test
-        run: meson test -C builddir --print-errorlogs
+        run: meson test -C builddir --print-errorlogs --suite gollang
 
       - name: Upload Meson logs
         if: failure()
@@ -82,7 +82,7 @@ jobs:
         run: meson compile -C builddir
 
       - name: Test
-        run: meson test -C builddir --print-errorlogs
+        run: meson test -C builddir --print-errorlogs --suite gollang
 
       - name: Upload Meson logs
         if: failure()

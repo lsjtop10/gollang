@@ -65,6 +65,18 @@ if not CPP.has_header('print')
   endif
 endif
 
+# 리눅스(GCC libstdc++ 기반)에서 std::stacktrace 링크를 위해 추가
+if host_machine.system() == 'linux'
+  # GCC 14 이상은 stdc++exp, 구버전 GCC 12~13은 stdc++_libbacktrace 사용
+  stacktrace_dep = CPP.find_library('stdc++exp', required: false)
+  if not stacktrace_dep.found()
+    stacktrace_dep = CPP.find_library('stdc++_libbacktrace', required: true)
+  endif
+  
+  core_deps += stacktrace_dep
+endif
+
+
 # RE/flex 서드파티 코드의 무해한 경고 억제 (Windows clang: input.cpp의 st_size 비교가 항상 참이라는 경고)
 if CPP.has_argument('-Wno-tautological-constant-out-of-range-compare')
   reflex_cxx_flags += ['-Wno-tautological-constant-out-of-range-compare']
